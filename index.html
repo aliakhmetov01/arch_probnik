@@ -82,6 +82,8 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-we
 .end{margin:6px 0 0;text-align:right}
 .lnk{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;min-height:44px}
 .lnk.arm{color:var(--bad)}
+.read{align-items:flex-end}
+.rst.arm{border-color:var(--bad);color:var(--bad);white-space:normal;text-align:left;line-height:1.25;max-width:15em}
 .rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:start}
 .score{font-size:clamp(60px,10vw,92px);font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:10px 0 6px}
 .score small{font-size:.4em;color:var(--mute);letter-spacing:-.01em}
@@ -118,7 +120,7 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
     <div class="read" aria-live="polite">
       <div><b id="sc">0</b><span id="scl">баллов из 60</span></div>
       <div><b id="an">0 / 60</b><span>отвечено</span></div>
-      <div><b id="tm">3:00:00</b><span id="tml">осталось из 3:00:00</span></div>
+      <button class="btn rst" id="rst" type="button">Начать заново</button>
     </div>
   </header>
   <div class="scale" id="scale" aria-label="Шкала вопросов"></div>
@@ -194,24 +196,22 @@ const TYPES=["mc","tf","fill"];
 const SEC={mc:"Part A — Multiple choice",tf:"Part B — True / False",fill:"Part C — Fill in the blank"};
 const SHORT={mc:"Multiple choice",tf:"True / False",fill:"Fill in"};
 const L="abcd";
-const LIMIT=3*3600*1000;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const words=n=>n===1?"1 слово":n+" слова";
 const norm=s=>String(s).toLowerCase().replace(/\(.*?\)/g,"").replace(/^\s*(the|an|a)\s+/,"").replace(/[^a-z0-9]/g,"");
 const lev=(a,b)=>{const d=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
-const hms=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const permOf=id=>S.perm[id]||[0,1,2,3];
 const ansText=(q,v)=>q.t==="mc"?q.o[v]:q.t==="tf"?(v?"True":"False"):v;
 const rightText=q=>q.t==="mc"?q.o[q.a]:q.t==="tf"?(q.a?"True":"False"):q.show;
-let S=null,M={attempt:1,best:null},armed=false,timer=null;
+let S=null,M={attempt:1,best:null},armed=false,rstArmed=null;
 
 function build(ids,mix,mode){
   const order=TYPES.flatMap(t=>{const g=ids.filter(i=>Q[i].t===t);return mix?shuffle(g):g});
   const perm={};
   order.forEach(i=>{if(Q[i].t==="mc")perm[i]=mix?shuffle([0,1,2,3]):[0,1,2,3]});
-  return {order,perm,ans:{},cur:0,done:false,mix,mode,t0:Date.now(),t1:0};
+  return {order,perm,ans:{},cur:0,done:false,mix,mode};
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,M}))}catch(e){}}
 const score=()=>S.order.filter(i=>S.ans[i]&&S.ans[i].ok).length;
@@ -222,14 +222,9 @@ function checkFill(q,v){
   for(const a of q.a){const na=norm(a);if(n===na)return {ok:true};if(na.length>=7&&lev(n,na)<=1)return {ok:true,typo:true}}
   return {ok:false};
 }
-function tick(){
-  const el=$("#tm"),lb=$("#tml");
-  if(S.done){el.textContent=hms(S.t1-S.t0);lb.textContent="затрачено времени";return}
-  const left=LIMIT-(Date.now()-S.t0);
-  el.textContent=hms(left);
-  lb.textContent=left>0?"осталось из 3:00:00":"время вышло";
-}
+function disarmRst(){clearTimeout(rstArmed);rstArmed=null;const b=$("#rst");b.textContent="Начать заново";b.classList.remove("arm")}
 function renderTop(){
+  if(rstArmed)disarmRst();
   const n=S.order.length;
   $("#sc").textContent=score();
   $("#scl").textContent="баллов из "+n;
@@ -246,7 +241,6 @@ function renderTop(){
     const tks=g.map((x,k)=>{const a=S.ans[x.id];const c=["tk",k%5===4?"mj":"",!S.done&&x.p===S.cur?"cur":"",a?(a.ok?"ok":"bad"):""].join(" ");return `<button class="${c}" data-p="${x.p}" title="Вопрос ${x.p+1}" aria-label="Вопрос ${x.p+1}"${S.done?" tabindex=\"-1\"":""}></button>`}).join("");
     return `<div class="grp" style="flex:${g.length} 1 0"><div class="tks">${tks}</div><div class="gl"><span class="nm">${SHORT[t]} </span><span>${from===to?from:from+"–"+to}</span></div></div>`;
   }).join("");
-  tick();
 }
 function renderQ(focus){
   armed=false;
@@ -301,7 +295,7 @@ function finishReq(){
   finish();
 }
 function finish(){
-  S.done=true;S.t1=Date.now();
+  S.done=true;
   if(S.mode==="all"&&S.order.length===Q.length)M.best=Math.max(M.best||0,score());
   save();render();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -326,6 +320,14 @@ $("#main").addEventListener("submit",e=>{
   const inp=$("#ans");
   if(inp&&inp.value.trim())answer(inp.value.trim());else if(inp)inp.focus();
 });
+$("#rst").addEventListener("click",()=>{
+  const b=$("#rst");
+  if(!S.done&&answered()>0&&!rstArmed){
+    b.textContent="Прогресс сбросится. Нажми ещё раз";b.classList.add("arm");
+    rstArmed=setTimeout(disarmRst,4000);return;
+  }
+  restart(false);
+});
 $("#scale").addEventListener("click",e=>{const t=e.target.closest(".tk");if(t&&!S.done)go(+t.dataset.p)});
 document.addEventListener("keydown",e=>{
   if(!S||S.done||e.ctrlKey||e.metaKey||e.altKey||e.target.id==="ans")return;
@@ -349,7 +351,6 @@ function start(data){
   if(d&&d.S&&Array.isArray(d.S.order)&&d.S.order.every(i=>Q[i])){S=d.S;M=Object.assign(M,d.M||{})}
   else S=build(Q.map((_,i)=>i),false,"all");
   render();
-  if(!timer)timer=setInterval(tick,1000);
 }
 window.claude?.hot?.snapshot?.(()=>({S,M}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
