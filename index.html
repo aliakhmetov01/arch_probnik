@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comp Arch Practice Final</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, exact, nothing in the way of the question
+   IDEA a lab measuring instrument: a 60-tick scale with an orange pointer, a readout above it
+   PICTURE the question card itself, plus the tick scale that fills green/red as answers land
+   COLOUR aluminium ground, black ink, orange pointer #ff4f00, green/red only for right/wrong
+   TYPE Geist 600 display + Geist text
+   LAYOUT laptop: title left, readout right, scale full width, card below; phone: title, readout row, scale, card */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#ececee);--mute:light-dark(#585c63,#a0a4ab);--line:light-dark(#cdd0d4,#34373c);--tick:light-dark(#c3c6cb,#3b3e44);--acc:#ff4f00;--ok:light-dark(#1d8048,#3ccf7a);--okbg:light-dark(#e5f3ea,#13291c);--bad:light-dark(#cc2f26,#ff6b5e);--badbg:light-dark(#fbe8e6,#341815)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,3.5vw,44px) max(4vw,16px) 40px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 32px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:8px 0 0;font-size:15px}
+.read{display:flex;gap:28px}
+.read div{text-align:right}
+.read b{display:block;font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.read span{font-size:13px;color:var(--mute);white-space:nowrap}
+.scale{display:flex;gap:12px;margin:28px 0 0}
+.grp{min-width:44px}
+.tks{display:flex;align-items:flex-end;gap:2px;height:34px;border-bottom:1.5px solid var(--ink)}
+.tk{flex:1 1 0;height:13px;background:var(--tick);border:0;padding:0;border-radius:1px 1px 0 0;cursor:pointer}
+.tk.mj{height:21px}
+.tk.ok{background:var(--ok)}
+.tk.bad{background:var(--bad)}
+.tk.cur{height:34px;background:var(--acc)}
+.tk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.off .tk{cursor:default}
+.gl{font-size:13px;color:var(--mute);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl span{font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3vw,36px);margin-top:20px}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;color:var(--mute);font-size:14px;margin:0}
+.q{font-size:clamp(19px,2.3vw,23px);line-height:1.38;font-weight:500;letter-spacing:-.01em;margin:14px 0 22px;text-wrap:pretty}
+.blank{display:inline-block;width:5.5em;border-bottom:2px solid currentColor;vertical-align:baseline;height:1em}
+.blank.sm{width:3.5em}
+.opts{display:grid;gap:10px}
+.opts.tf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;font-size:17px;line-height:1.4;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-height:52px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opt .k{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-weight:600;font-size:14px}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.ok):not(.bad){opacity:.5}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ok .k{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt.bad .k{background:var(--bad);color:#fff}
+.fill{display:flex;flex-wrap:wrap;gap:10px}
+.fill input{flex:1 1 260px;font:inherit;font-size:17px;padding:11px 14px;min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.fill input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.fill input.ok{border-color:var(--ok);background:var(--okbg)}
+.fill input.bad{border-color:var(--bad);background:var(--badbg);text-decoration:line-through}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.fb{margin-top:18px;padding:14px 16px;border-radius:10px;border:1px solid}
+.fb strong{display:block;margin-bottom:2px}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.bad{background:var(--badbg);border-color:var(--bad)}
+.fb.ok strong{color:var(--ok)}
+.fb.bad strong{color:var(--bad)}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}}
+.fb{animation:rise .22s ease-out}
+.nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+.keys{font-size:13px;color:var(--mute);text-align:center;flex:1 1 200px}
+.btn{font:inherit;font-weight:600;font-size:16px;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.lnk:focus-visible,.tk:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.end{margin:6px 0 0;text-align:right}
+.lnk{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;min-height:44px}
+.lnk.arm{color:var(--bad)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:start}
+.score{font-size:clamp(60px,10vw,92px);font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:10px 0 6px}
+.score small{font-size:.4em;color:var(--mute);letter-spacing:-.01em}
+.pct{font-size:18px;font-weight:500;margin:0 0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:first-child{padding-top:4px}
+.row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;background:var(--tick);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.lo{background:var(--bad)}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
+.mist{list-style:none;margin:0;padding:0}
+.mist li{border-top:1px solid var(--line);padding:14px 0}
+.mist li:last-child{padding-bottom:0}
+.mist p{margin:0}
+.mq{font-weight:500}
+.ya{color:var(--bad);font-size:15px;margin-top:4px!important}
+.ra{color:var(--ok);font-size:15px;font-weight:600}
+.ex{color:var(--mute);font-size:14px}
+.foot{font-size:13px;color:var(--mute);margin:28px 0 0}
+@media(max-width:700px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.read{width:100%;justify-content:space-between;gap:12px}.read div{text-align:left}.read b{font-size:22px}.keys{display:none}.gl .nm{display:none}.opt{font-size:16px}.nav .btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.fb{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Computer Architecture: пробный финал</h1>
+      <p class="sub" id="sub">Вариант 1</p>
+    </div>
+    <div class="read" aria-live="polite">
+      <div><b id="sc">0</b><span id="scl">баллов из 60</span></div>
+      <div><b id="an">0 / 60</b><span>отвечено</span></div>
+      <div><b id="tm">3:00:00</b><span id="tml">осталось из 3:00:00</span></div>
+    </div>
+  </header>
+  <div class="scale" id="scale" aria-label="Шкала вопросов"></div>
+  <main id="main"><section class="card"><p class="q">Загрузка теста…</p></section></main>
+  <p class="foot">40 вопросов с выбором ответа, 10 True/False и 10 Fill in the blank, как на финале KBTU Computer Architecture, Fall 2026. Вопросы составлены по материалам курса.</p>
+</div>
+<script>
+{
+const Q=[
+{t:"mc",q:"According to Moore's Law, the number of transistors on a chip doubles approximately every:",o:["6 months","2 years","5 years","10 years"],a:1,e:"Gordon Moore (1965): doubling roughly every 2 years."},
+{t:"mc",q:"Which class of Flynn's taxonomy is the rarest in practice?",o:["SISD","SIMD","MISD","MIMD"],a:2,e:"MISD is rare; stream processors are only an imperfect example."},
+{t:"mc",q:"Multicore processors and cloud clusters belong to which class of Flynn's taxonomy?",o:["MIMD","SISD","SIMD","MISD"],a:0,e:"MIMD is the dominant class: multicore chips, clusters, cloud."},
+{t:"mc",q:"Which is a typical characteristic of RISC architectures?",o:["Variable-length instructions","Heavy use of microprogramming","Arithmetic instructions that operate directly on memory operands","Load/store architecture with fixed-length instructions"],a:3,e:"RISC: load/store, fixed-length instructions, many registers. The other options describe CISC."},
+{t:"mc",q:"In x86-64, which register holds the address of the next instruction to be executed?",o:["RSP","RBP","RIP","RAX"],a:2,e:"RIP is the instruction pointer. RSP is the stack pointer, RBP the base pointer."},
+{t:"mc",q:"CPU time is calculated as:",o:["Instruction count × CPI × Clock cycle time","Instruction count / CPI × Clock rate","CPI × Clock rate / Instruction count","Instruction count + CPI + Clock cycle time"],a:0,e:"CPU time = IC × CPI × CT."},
+{t:"mc",q:"A program runs in 24 seconds on machine X and 8 seconds on machine Y. How many times faster is Y than X?",o:["2","3","16","0.33"],a:1,e:"Speedup = ExecTime_X / ExecTime_Y = 24 / 8 = 3."},
+{t:"mc",q:"What does DVFS stand for?",o:["Dynamic Virtual Frequency System","Direct Voltage Fan Scaling","Dual Voltage Frequency Switching","Dynamic Voltage and Frequency Scaling"],a:3,e:"Dynamic Voltage and Frequency Scaling: lowers voltage and clock to save power."},
+{t:"mc",q:"A cache has a hit time of 1 ns, a miss rate of 5% and a miss penalty of 20 ns. What is the AMAT?",o:["1.05 ns","2 ns","21 ns","5 ns"],a:1,e:"AMAT = hit time + miss rate × miss penalty = 1 + 0.05 × 20 = 2 ns."},
+{t:"mc",q:"A cache miss that occurs on the very first access to a block is called a:",o:["Compulsory miss","Capacity miss","Conflict miss","Coherence miss"],a:0,e:"Compulsory (cold-start) miss, one of the 3 C's: compulsory, capacity, conflict."},
+{t:"mc",q:"In a direct-mapped cache, each set contains:",o:["All blocks of the cache","Two blocks","Exactly one block","Four blocks"],a:2,e:"Direct-mapped = 1 block per set. Fully associative = 1 set holding all blocks."},
+{t:"mc",q:"How many transistors does a standard SRAM cell use?",o:["1","4","8","6"],a:3,e:"6T cell: 2 pass transistors + 2 cross-coupled inverters. DRAM uses 1T1C."},
+{t:"mc",q:"What does TLB stand for?",o:["Translation Lookaside Buffer","Table Lookup Bus","Transfer Load Buffer","Thread Level Buffer"],a:0,e:"Translation Lookaside Buffer: a cache of virtual-to-physical page translations."},
+{t:"mc",q:"VMware ESXi, which runs directly on the hardware without a host operating system, is an example of a:",o:["Type 2 hypervisor","Emulator","Type 1 hypervisor","Container engine"],a:2,e:"Type 1 runs on bare metal (ESXi). Type 2 runs on a host OS (VirtualBox)."},
+{t:"mc",q:"Soft errors in memory caused by cosmic rays are typically handled by:",o:["Spare rows","ECC (Error-Correcting Code)","Larger caches","Hardware prefetching"],a:1,e:"Soft errors are handled by ECC; hard errors by spare rows; Chipkill handles multi-bit failures."},
+{t:"mc",q:"Which cache optimization sends the requested word to the processor first, before the rest of the block arrives?",o:["Way prediction","Merging write buffer","Loop interchange","Critical word first"],a:3,e:"Critical word first (its relative is early restart)."},
+{t:"mc",q:"What is the correct order of the stages of the classic 5-stage pipeline?",o:["Fetch, Decode, Execute, Memory, Write-back","Decode, Fetch, Execute, Memory, Write-back","Fetch, Execute, Decode, Memory, Write-back","Fetch, Decode, Memory, Execute, Write-back"],a:0,e:"IF → ID → EX → MEM → WB."},
+{t:"mc",q:"A RAW (Read After Write) dependence is also called:",o:["Antidependence","Output dependence","True (flow) dependence","No dependence"],a:2,e:"RAW = true/flow dependence. WAR = antidependence, WAW = output dependence, RAR = no dependence."},
+{t:"mc",q:"Register renaming eliminates which hazards?",o:["RAW only","WAR and WAW","Control hazards","Structural hazards"],a:1,e:"Renaming removes name dependences (WAR, WAW). True RAW dependences remain."},
+{t:"mc",q:"In a VLIW architecture, who is responsible for scheduling instructions to run in parallel?",o:["The hardware at run time","The operating system","The compiler","The branch predictor"],a:2,e:"VLIW relies on static scheduling by the compiler."},
+{t:"mc",q:"In a 2-bit branch predictor, the state “11” means:",o:["Strongly not taken","Weakly not taken","Weakly taken","Strongly taken"],a:3,e:"11 = strongly taken, 00 = strongly not taken."},
+{t:"mc",q:"In Tomasulo's algorithm, results are broadcast to all waiting reservation stations through the:",o:["Common Data Bus (CDB)","Reorder Buffer (ROB)","Branch Target Buffer (BTB)","Translation Lookaside Buffer (TLB)"],a:0,e:"The Common Data Bus broadcasts results to reservation stations and registers."},
+{t:"mc",q:"How does the gshare predictor index its table of 2-bit counters?",o:["Using the branch address only","Using the global history XORed with the branch address","Using local history only","Using a random number"],a:1,e:"gshare: global history XOR branch address, e.g. 10 bits indexing 1024 counters."},
+{t:"mc",q:"Which feature allows the number of elements processed by a vector instruction to change at run time?",o:["Mask register","Stride","Vector length register","Chaining"],a:2,e:"The VLR (vector length register). Early SIMD extensions like MMX/SSE lack it."},
+{t:"mc",q:"Gather and scatter operations in vector architectures are used for:",o:["Sparse / indexed (indirect) memory accesses","Branch prediction","Cache coherence","Reducing power consumption"],a:0,e:"Gather/scatter are indexed loads/stores for sparse data."},
+{t:"mc",q:"What does chaining allow in a vector processor?",o:["Vector registers to be shared between threads","A dependent vector operation to start as soon as the first elements of the previous result are available","Some elements of a vector to be skipped using a mask","Vector registers to be stored directly to disk"],a:1,e:"Chaining forwards elements between dependent vector operations, like forwarding in a pipeline."},
+{t:"mc",q:"How wide are the ZMM registers introduced with AVX-512?",o:["64 bits","128 bits","256 bits","512 bits"],a:3,e:"MMX 64 → SSE 128 (XMM) → AVX 256 (YMM) → AVX-512 512 (ZMM)."},
+{t:"mc",q:"What does CUDA stand for?",o:["Central Unified Device Access","Core Unit Data Accelerator","Computer Universal Display Adapter","Compute Unified Device Architecture"],a:3,e:"Compute Unified Device Architecture, NVIDIA, 2006."},
+{t:"mc",q:"In the Roofline model, a kernel with low arithmetic intensity (few FLOPs per byte) is usually:",o:["Compute-bound","Latency-free","Memory-bound","Branch-bound"],a:2,e:"Low FLOPs per byte means performance is limited by memory bandwidth."},
+{t:"mc",q:"Which statement correctly describes threads belonging to the same process?",o:["Each thread has its own completely separate virtual memory space","They share the process's virtual memory space but each has its own registers and stack","They can never run concurrently","They can exist only on GPUs"],a:1,e:"Threads share the address space; each has its own registers, PC and stack."},
+{t:"mc",q:"Intel Hyper-Threading is an implementation of:",o:["Fine-grained multithreading","Chip multiprocessing (CMP)","Vector chaining","Simultaneous multithreading (SMT)"],a:3,e:"Hyper-Threading is Intel's SMT: one physical core runs two hardware threads."},
+{t:"mc",q:"What is cache coherence concerned with?",o:["Ensuring all processors see the same value for the same memory address","Defining the order in which accesses to different addresses become visible","Increasing the clock frequency of the caches","Compressing data stored in the cache"],a:0,e:"Coherence is about one address. Ordering across different addresses is consistency."},
+{t:"mc",q:"Which type of coherence protocol scales better to a very large number of processors?",o:["Snooping-based","Directory-based","Both scale equally well","Neither can be used with many processors"],a:1,e:"Directory protocols avoid broadcasting every request, so they scale better."},
+{t:"mc",q:"In the MESI protocol, what does the Exclusive (E) state mean?",o:["The block is modified and dirty","The block is invalid","The block is clean and present only in this cache","The block is shared by several caches"],a:2,e:"E = clean, only in this cache. M = dirty, S = shared, I = invalid."},
+{t:"mc",q:"Under sequential consistency:",o:["The result is as if all memory operations executed in some sequential order that respects each processor's program order","Writes may be freely reordered by the hardware","Only one processor is allowed to run at a time","Caches must be disabled"],a:0,e:"That is the definition of sequential consistency."},
+{t:"mc",q:"A data center consumes 1000 kW in total, of which 500 kW goes to the IT equipment. What is its PUE?",o:["0.5","1.5","2.0","500"],a:2,e:"PUE = total facility power / IT power = 1000 / 500 = 2.0."},
+{t:"mc",q:"In the Google File System (GFS), what does the master server store?",o:["The actual file data","Metadata, such as the namespace and chunk locations","Only backup copies","User passwords"],a:1,e:"The master holds metadata; chunkservers hold the data, with 3 replicas."},
+{t:"mc",q:"In data centers, what does CRAC stand for?",o:["Central Rack Access Controller","Cache Read After Clear","Cooling Rack Air Channel","Computer Room Air Conditioning unit"],a:3,e:"Computer Room Air Conditioning unit."},
+{t:"mc",q:"What is the core computing element of Google's TPU?",o:["A systolic array of multiply-accumulate units","A tournament branch predictor","A vector length register","A shingled magnetic recording disk"],a:0,e:"TPU = a large systolic array of MACs working on 8-bit integers."},
+{t:"mc",q:"Which activation function outputs values in the range from −1 to 1?",o:["ReLU","Sigmoid","Softmax","tanh"],a:3,e:"tanh: −1..1. Sigmoid: 0..1. ReLU: max(0, x)."},
+{t:"tf",q:"Flash memory is non-volatile.",a:true,e:"Flash keeps data without power: USB drives, SSDs, memory cards."},
+{t:"tf",q:"DRAM needs periodic refresh, while SRAM does not.",a:true,e:"A DRAM 1T1C cell leaks charge and is refreshed about every 8 ms; a 6T SRAM cell is not."},
+{t:"tf",q:"In a write-through cache, data is written only to the cache, and memory is updated only when the block is replaced.",a:false,e:"That describes write-back. Write-through updates memory on every write."},
+{t:"tf",q:"A Type 2 hypervisor runs directly on bare metal without a host operating system.",a:false,e:"That is Type 1. Type 2 runs on top of a host OS."},
+{t:"tf",q:"Loop unrolling reduces loop overhead and exposes more instruction-level parallelism.",a:true,e:"Fewer branch and counter instructions, more independent work to schedule."},
+{t:"tf",q:"Amazon's Dynamo is built around a single centralized master.",a:false,e:"Dynamo is decentralized. BigTable is the one centered around a master."},
+{t:"tf",q:"Cache coherence and memory consistency describe exactly the same concept.",a:false,e:"Coherence covers one location; consistency covers ordering across locations."},
+{t:"tf",q:"SIMD is more energy efficient than MIMD because it fetches only one instruction for many data operations.",a:true,e:"One instruction fetch and decode drives many data operations."},
+{t:"tf",q:"A PUE value closer to 1.0 means a more energy-efficient data center.",a:true,e:"PUE = 1.0 would mean all power goes to the IT equipment."},
+{t:"tf",q:"A program stored on disk has its own virtual memory space.",a:false,e:"A process has its own virtual memory space; a program is just a file on disk."},
+{t:"fill",q:"TLB stands for Translation ____ Buffer.",w:1,a:["lookaside"],show:"Lookaside",e:"Translation Lookaside Buffer."},
+{t:"fill",q:"The law that gives the maximum overall speedup when only a fraction of a program is improved is called ____ Law.",w:1,a:["amdahl's","amdahl"],show:"Amdahl's",e:"Amdahl's Law: the unimproved fraction limits total speedup."},
+{t:"fill",q:"Stacked DRAM placed on an interposer and used in high-end GPUs is called ____.",w:3,a:["high bandwidth memory","hbm"],show:"High Bandwidth Memory (HBM)",e:"HBM stacks up to 8 DRAM dies, about 1 TB/s."},
+{t:"fill",q:"A cache that stores the predicted target addresses of branches is called a ____.",w:3,a:["branch target buffer","btb"],show:"Branch Target Buffer (BTB)",e:"The BTB supplies the next PC for predicted-taken branches."},
+{t:"fill",q:"The hardware buffer that holds instructions until they commit in program order is called the ____.",w:2,a:["reorder buffer","rob"],show:"Reorder Buffer (ROB)",e:"The ROB uses issue and commit pointers so instructions commit in order."},
+{t:"fill",q:"SISD stands for Single Instruction, ____.",w:2,a:["single data","single data stream"],show:"Single Data",e:"Single Instruction, Single Data: a classic uniprocessor."},
+{t:"fill",q:"The distance separating the elements gathered into a single vector register is called the ____.",w:1,a:["stride"],show:"stride",e:"Stride, e.g. stride 2 loads every second element."},
+{t:"fill",q:"In a directory-based protocol, the node where a memory block and its directory entry reside is called the ____.",w:2,a:["home node"],show:"home node",e:"The home node keeps the directory entry for that block."},
+{t:"fill",q:"In BigTable, column keys are grouped into sets called ____.",w:2,a:["column families","column family"],show:"column families",e:"Column families are the unit of access control in BigTable."},
+{t:"fill",q:"The metric defined as total facility power divided by IT equipment power is called ____.",w:3,a:["power usage effectiveness","pue"],show:"Power Usage Effectiveness (PUE)",e:"PUE closer to 1.0 is better."}
+];
+const KEY="ca-practice-final-v1";
+const TYPES=["mc","tf","fill"];
+const SEC={mc:"Part A — Multiple choice",tf:"Part B — True / False",fill:"Part C — Fill in the blank"};
+const SHORT={mc:"Multiple choice",tf:"True / False",fill:"Fill in"};
+const L="abcd";
+const LIMIT=3*3600*1000;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const words=n=>n===1?"1 слово":n+" слова";
+const norm=s=>String(s).toLowerCase().replace(/\(.*?\)/g,"").replace(/^\s*(the|an|a)\s+/,"").replace(/[^a-z0-9]/g,"");
+const lev=(a,b)=>{const d=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
+const hms=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/3600)+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const permOf=id=>S.perm[id]||[0,1,2,3];
+const ansText=(q,v)=>q.t==="mc"?q.o[v]:q.t==="tf"?(v?"True":"False"):v;
+const rightText=q=>q.t==="mc"?q.o[q.a]:q.t==="tf"?(q.a?"True":"False"):q.show;
+let S=null,M={attempt:1,best:null},armed=false,timer=null;
+
+function build(ids,mix,mode){
+  const order=TYPES.flatMap(t=>{const g=ids.filter(i=>Q[i].t===t);return mix?shuffle(g):g});
+  const perm={};
+  order.forEach(i=>{if(Q[i].t==="mc")perm[i]=mix?shuffle([0,1,2,3]):[0,1,2,3]});
+  return {order,perm,ans:{},cur:0,done:false,mix,mode,t0:Date.now(),t1:0};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,M}))}catch(e){}}
+const score=()=>S.order.filter(i=>S.ans[i]&&S.ans[i].ok).length;
+const answered=()=>S.order.filter(i=>S.ans[i]).length;
+
+function checkFill(q,v){
+  const n=norm(v);
+  for(const a of q.a){const na=norm(a);if(n===na)return {ok:true};if(na.length>=7&&lev(n,na)<=1)return {ok:true,typo:true}}
+  return {ok:false};
+}
+function tick(){
+  const el=$("#tm"),lb=$("#tml");
+  if(S.done){el.textContent=hms(S.t1-S.t0);lb.textContent="затрачено времени";return}
+  const left=LIMIT-(Date.now()-S.t0);
+  el.textContent=hms(left);
+  lb.textContent=left>0?"осталось из 3:00:00":"время вышло";
+}
+function renderTop(){
+  const n=S.order.length;
+  $("#sc").textContent=score();
+  $("#scl").textContent="баллов из "+n;
+  $("#an").textContent=answered()+" / "+n;
+  const bits=["Вариант 1","попытка "+M.attempt];
+  if(S.mode==="mistakes")bits.push("только ошибки прошлой попытки");else if(S.mix)bits.push("вопросы перемешаны");
+  $("#sub").textContent=bits.join(", ");
+  const sc=$("#scale");
+  sc.classList.toggle("off",S.done);
+  sc.innerHTML=TYPES.map(t=>{
+    const g=S.order.map((id,p)=>({id,p})).filter(x=>Q[x.id].t===t);
+    if(!g.length)return "";
+    const from=g[0].p+1,to=g[g.length-1].p+1;
+    const tks=g.map((x,k)=>{const a=S.ans[x.id];const c=["tk",k%5===4?"mj":"",!S.done&&x.p===S.cur?"cur":"",a?(a.ok?"ok":"bad"):""].join(" ");return `<button class="${c}" data-p="${x.p}" title="Вопрос ${x.p+1}" aria-label="Вопрос ${x.p+1}"${S.done?" tabindex=\"-1\"":""}></button>`}).join("");
+    return `<div class="grp" style="flex:${g.length} 1 0"><div class="tks">${tks}</div><div class="gl"><span class="nm">${SHORT[t]} </span><span>${from===to?from:from+"–"+to}</span></div></div>`;
+  }).join("");
+  tick();
+}
+function renderQ(focus){
+  armed=false;
+  const id=S.order[S.cur],q=Q[id],a=S.ans[id],n=S.order.length;
+  let body="";
+  const cls=o=>"opt"+(a?(o===q.a?" ok":o===a.v?" bad":""):"");
+  if(q.t==="mc"){
+    body=`<div class="opts">${permOf(id).map((o,k)=>`<button class="${cls(o)}" data-v="${o}"${a?" disabled":""}><span class="k">${L[k]}</span><span>${esc(q.o[o])}</span></button>`).join("")}</div>`;
+  }else if(q.t==="tf"){
+    body=`<div class="opts tf">${[true,false].map((o,k)=>`<button class="${cls(o)}" data-v="${o}"${a?" disabled":""}><span class="k">${L[k]}</span><span>${o?"True":"False"}</span></button>`).join("")}</div>`;
+  }else{
+    body=`<form class="fill" id="ff" autocomplete="off"><input id="ans" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${words(q.w)}" aria-label="Ответ" value="${a?esc(a.v):""}" class="${a?(a.ok?"ok":"bad"):""}"${a?" disabled":""}><button class="btn pri"${a?" disabled":""}>Проверить</button></form><p class="hint">Ответ: ${words(q.w)}. Регистр, дефисы и апострофы не важны.</p>`;
+  }
+  const qt=q.t==="fill"?esc(q.q).replace("____",'<span class="blank"></span>'):esc(q.q);
+  let fb="";
+  if(a){
+    const right=q.t==="mc"?L[permOf(id).indexOf(q.a)]+". "+esc(q.o[q.a]):esc(rightText(q));
+    fb=a.ok?`<div class="fb ok" role="status"><strong>${a.typo?"Засчитано, но проверь написание: "+esc(q.show):"Верно"}</strong>${esc(q.e)}</div>`
+           :`<div class="fb bad" role="status"><strong>Неверно. Правильный ответ: ${right}</strong>${esc(q.e)}</div>`;
+  }
+  const last=S.cur===n-1;
+  const nextLbl=last?"Завершить тест":a?"Далее":"Пропустить";
+  const nextCls=last?"btn acc":a?"btn pri":"btn";
+  const keys=q.t==="fill"?"Enter: проверить, затем Enter: далее":q.t==="tf"?"Клавиши A/B или T/F: ответ, Enter: далее":"Клавиши 1–4 или A–D: ответ, Enter: далее";
+  $("#main").innerHTML=`<section class="card"><p class="meta"><span>${SEC[q.t]}</span><span>Вопрос ${S.cur+1} из ${n}</span></p><p class="q">${qt}</p>${body}${fb}<div class="nav"><button class="btn" id="prev"${S.cur===0?" disabled":""}>Назад</button><span class="keys">${keys}</span><button class="${nextCls}" id="next">${nextLbl}</button></div></section><p class="end"><button class="lnk" id="fin">Завершить тест сейчас</button></p>`;
+  if(focus){const f=a?$("#next"):q.t==="fill"?$("#ans"):null;if(f)f.focus({preventScroll:true})}
+}
+function renderResult(){
+  const n=S.order.length,sc=score(),pct=Math.round(sc/n*100);
+  const full=S.mode==="all"&&n===Q.length;
+  const verdict=pct>=90?"Отлично, ты готов к финалу.":pct>=75?"Хорошо. Повтори темы из списка ошибок ниже.":pct>=50?"Есть пробелы. Пройди ошибки ещё раз.":"Нужно повторить материал и пройти тест снова.";
+  const rows=TYPES.map(t=>{const g=S.order.filter(i=>Q[i].t===t);if(!g.length)return "";const c=g.filter(i=>S.ans[i]&&S.ans[i].ok).length,p=c/g.length*100;return `<div class="row"><span>${SHORT[t]}</span><span class="bar"><i class="${p<50?"lo":""}" style="width:${p}%"></i></span><b>${c} / ${g.length}</b></div>`}).join("");
+  const miss=S.order.filter(i=>!(S.ans[i]&&S.ans[i].ok));
+  const skipped=S.order.filter(i=>!S.ans[i]).length;
+  const list=miss.map(i=>{const q=Q[i],a=S.ans[i],p=S.order.indexOf(i)+1;return `<li><p class="mq">${p}. ${esc(q.q).replace("____",'<span class="blank sm"></span>')}</p><p class="ya">${a?"Твой ответ: "+esc(ansText(q,a.v)):"Без ответа"}</p><p class="ra">Правильно: ${esc(rightText(q))}</p><p class="ex">${esc(q.e)}</p></li>`}).join("");
+  $("#main").innerHTML=`<section class="card"><div class="rgrid"><div><p class="meta"><span>Результат${S.mode==="mistakes"?" по ошибкам":""}</span></p><div class="score">${sc}<small> / ${n}</small></div><p class="pct">${pct}%${full?`, это ${(sc/n*40).toFixed(1)} из 40 по шкале экзамена`:""}</p><p style="margin:0">${verdict}${skipped?` Без ответа осталось: ${skipped}.`:""}</p>${M.best!=null?`<p class="hint">Лучший результат по полному тесту: ${M.best} / ${Q.length}</p>`:""}<div class="acts"><button class="btn pri" id="again">Пройти заново</button>${miss.length?`<button class="btn" id="miss">Только ошибки (${miss.length})</button>`:""}</div><p class="hint">В новой попытке вопросы и варианты ответов перемешаются.</p></div><div>${rows}</div></div></section>${miss.length?`<section class="card"><h2>Ошибки и пропуски: ${miss.length}</h2><ul class="mist">${list}</ul></section>`:`<section class="card"><h2>Ни одной ошибки</h2><p class="hint">Попробуй ещё раз с перемешанными вопросами, чтобы закрепить.</p></section>`}`;
+}
+function render(focus){renderTop();if(S.done)renderResult();else renderQ(focus)}
+
+function answer(v){
+  const id=S.order[S.cur],q=Q[id];
+  if(S.ans[id])return;
+  const r=q.t==="fill"?checkFill(q,v):{ok:v===q.a};
+  S.ans[id]={v,ok:r.ok,typo:!!r.typo};
+  save();render(true);
+}
+function go(p){if(p<0||p>=S.order.length)return;S.cur=p;save();render(true)}
+function next(){if(S.cur===S.order.length-1)finishReq();else go(S.cur+1)}
+function finishReq(){
+  const left=S.order.length-answered(),b=$("#fin");
+  if(left>0&&!armed){armed=true;b.textContent=`Без ответа: ${left}. Нажми ещё раз, чтобы завершить`;b.classList.add("arm");b.focus();return}
+  finish();
+}
+function finish(){
+  S.done=true;S.t1=Date.now();
+  if(S.mode==="all"&&S.order.length===Q.length)M.best=Math.max(M.best||0,score());
+  save();render();window.scrollTo({top:0,behavior:"smooth"});
+}
+function restart(miss){
+  const ids=miss?S.order.filter(i=>!(S.ans[i]&&S.ans[i].ok)):Q.map((_,i)=>i);
+  M.attempt=(M.attempt||1)+1;
+  S=build(ids,true,miss?"mistakes":"all");
+  save();render();window.scrollTo({top:0,behavior:"smooth"});
+}
+
+$("#main").addEventListener("click",e=>{
+  const o=e.target.closest(".opt");
+  if(o&&!o.disabled){const q=Q[S.order[S.cur]];answer(q.t==="tf"?o.dataset.v==="true":+o.dataset.v);return}
+  if(e.target.closest("#prev"))return go(S.cur-1);
+  if(e.target.closest("#next"))return next();
+  if(e.target.closest("#fin"))return finishReq();
+  if(e.target.closest("#again"))return restart(false);
+  if(e.target.closest("#miss"))return restart(true);
+});
+$("#main").addEventListener("submit",e=>{
+  e.preventDefault();
+  const inp=$("#ans");
+  if(inp&&inp.value.trim())answer(inp.value.trim());else if(inp)inp.focus();
+});
+$("#scale").addEventListener("click",e=>{const t=e.target.closest(".tk");if(t&&!S.done)go(+t.dataset.p)});
+document.addEventListener("keydown",e=>{
+  if(!S||S.done||e.ctrlKey||e.metaKey||e.altKey||e.target.id==="ans")return;
+  const q=Q[S.order[S.cur]],a=S.ans[S.order[S.cur]];
+  if(e.key==="Enter"){if(e.target.closest&&e.target.closest("button"))return;if(a){e.preventDefault();next()}return}
+  if(e.key==="ArrowRight")return next();
+  if(e.key==="ArrowLeft")return go(S.cur-1);
+  if(a||q.t==="fill")return;
+  const k=e.key.toLowerCase();
+  let idx="1234".indexOf(k);
+  if(idx<0)idx=L.indexOf(k);
+  if(q.t==="tf"){if(k==="t")idx=0;if(k==="f")idx=1;if(idx>1)return}
+  if(idx<0)return;
+  const b=document.querySelectorAll(".opt")[idx];
+  if(b){e.preventDefault();b.click()}
+});
+
+function start(data){
+  let d=data&&data.S?data:null;
+  if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){d=null}}
+  if(d&&d.S&&Array.isArray(d.S.order)&&d.S.order.every(i=>Q[i])){S=d.S;M=Object.assign(M,d.M||{})}
+  else S=build(Q.map((_,i)=>i),false,"all");
+  render();
+  if(!timer)timer=setInterval(tick,1000);
+}
+window.claude?.hot?.snapshot?.(()=>({S,M}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
