@@ -83,6 +83,11 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-we
 .lnk{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;min-height:44px}
 .lnk.arm{color:var(--bad)}
 .read{align-items:flex-end}
+.vsel{display:inline-flex;gap:3px;margin-top:14px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.vsel button{font:inherit;font-weight:600;font-size:15px;min-height:40px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:var(--mute);cursor:pointer;white-space:nowrap}
+.vsel button:hover{color:var(--ink)}
+.vsel button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.vsel button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .rst.arm{border-color:var(--bad);color:var(--bad);white-space:normal;text-align:left;line-height:1.25;max-width:15em}
 .rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:start}
 .score{font-size:clamp(60px,10vw,92px);font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:10px 0 6px}
@@ -116,6 +121,7 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
     <div>
       <h1>Computer Architecture: пробный финал</h1>
       <p class="sub" id="sub">Вариант 1</p>
+      <div class="vsel" id="vsel" role="group" aria-label="Выбор варианта"></div>
     </div>
     <div class="read" aria-live="polite">
       <div><b id="sc">0</b><span id="scl">баллов из 60</span></div>
@@ -129,7 +135,7 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
 </div>
 <script>
 {
-const Q=[
+const V1=[
 {t:"mc",q:"According to Moore's Law, the number of transistors on a chip doubles approximately every:",o:["6 months","2 years","5 years","10 years"],a:1,e:"Gordon Moore (1965): doubling roughly every 2 years."},
 {t:"mc",q:"Which class of Flynn's taxonomy is the rarest in practice?",o:["SISD","SIMD","MISD","MIMD"],a:2,e:"MISD is rare; stream processors are only an imperfect example."},
 {t:"mc",q:"Multicore processors and cloud clusters belong to which class of Flynn's taxonomy?",o:["MIMD","SISD","SIMD","MISD"],a:0,e:"MIMD is the dominant class: multicore chips, clusters, cloud."},
@@ -191,7 +197,71 @@ const Q=[
 {t:"fill",q:"In BigTable, column keys are grouped into sets called ____.",w:2,a:["column families","column family"],show:"column families",e:"Column families are the unit of access control in BigTable."},
 {t:"fill",q:"The metric defined as total facility power divided by IT equipment power is called ____.",w:3,a:["power usage effectiveness","pue"],show:"Power Usage Effectiveness (PUE)",e:"PUE closer to 1.0 is better."}
 ];
-const KEY="ca-practice-final-v1";
+const V2=[
+{t:"mc",q:"What does ISA stand for?",o:["Instruction Set Architecture","Integrated System Assembly","Internal Storage Allocation","Instruction Scheduling Algorithm"],a:0,e:"The ISA is the contract between software and hardware: instructions, registers, addressing."},
+{t:"mc",q:"Which type of parallelism do SIMD instructions and GPUs mainly exploit?",o:["Instruction-level parallelism (ILP)","Thread-level parallelism (TLP)","Data-level parallelism (DLP)","Request-level parallelism (RLP)"],a:2,e:"SIMD and GPUs apply the same operation to many data elements: DLP."},
+{t:"mc",q:"Who proposed the SISD / SIMD / MISD / MIMD classification in 1966?",o:["Gordon Moore","Michael Flynn","Gene Amdahl","Robert Tomasulo"],a:1,e:"Flynn's taxonomy, 1966."},
+{t:"mc",q:"Around which year did single-processor performance growth slow sharply, pushing the industry to multicore?",o:["1985","1995","2003","2015"],a:2,e:"Around 2003, limited by power and heat dissipation."},
+{t:"mc",q:"Which instruction set architecture is open source and freely customizable?",o:["x86","ARM","IBM System/360","RISC-V"],a:3,e:"RISC-V is an open, customizable ISA. ARM is licensed; x86 and System/360 are proprietary CISC."},
+{t:"mc",q:"Dynamic power of a chip is proportional to:",o:["Capacitive load × Voltage² × Switching frequency","Voltage × Current only","Frequency² only","The number of cores only"],a:0,e:"P_dynamic ∝ ½ × C × V² × f. That is why lowering voltage saves so much power."},
+{t:"mc",q:"Half of a program's execution time is sped up 2×. Using Amdahl's Law, what is the overall speedup?",o:["2","1.33","1.5","4"],a:1,e:"1 / (0.5 + 0.5/2) = 1 / 0.75 ≈ 1.33."},
+{t:"mc",q:"A processor runs at 1 GHz. What is its clock cycle time?",o:["1 ms","1 µs","1 ns","1 ps"],a:2,e:"Cycle time = 1 / 10⁹ Hz = 1 ns."},
+{t:"mc",q:"Accessing addresses close to a recently accessed address soon afterwards is called:",o:["Temporal locality","Sequential consistency","Global locality","Spatial locality"],a:3,e:"Spatial locality. Temporal locality = the same address reused soon."},
+{t:"mc",q:"In a write-back cache, when is modified data written to main memory?",o:["On every write","When the block is evicted (replaced)","On every read","Never"],a:1,e:"Write-back writes a dirty block only when it is replaced. Write-through writes on every store."},
+{t:"mc",q:"Which cache level is typically shared by all cores of a multicore processor?",o:["L3 cache","L1 data cache","L1 instruction cache","Register file"],a:0,e:"L1 is private per core; L3 is the large shared last-level cache."},
+{t:"mc",q:"Misses that happen because the cache cannot hold all the blocks a program needs are called:",o:["Compulsory misses","Conflict misses","Capacity misses","Coherence misses"],a:2,e:"Capacity misses. Conflict misses come from limited associativity."},
+{t:"mc",q:"DDR (Double Data Rate) SDRAM transfers data:",o:["Only on the rising clock edge","On both the rising and falling clock edges","Only on the falling clock edge","Every other clock cycle"],a:1,e:"Double data rate = both edges of the clock."},
+{t:"mc",q:"NAND flash is mainly optimized for:",o:["The fastest random byte access","Being volatile","Use as CPU registers","High density and low cost per bit"],a:3,e:"NAND targets density (SSDs, USB drives); NOR targets fast random reads."},
+{t:"mc",q:"What is the main job of the MMU?",o:["Translating virtual addresses into physical addresses","Scheduling threads","Predicting branches","Compressing memory pages"],a:0,e:"The Memory Management Unit translates VA → PA using page tables and the TLB."},
+{t:"mc",q:"A page fault occurs when:",o:["A load hits in the L1 cache","A branch is mispredicted","The accessed page is not in physical memory","Two threads write the same variable"],a:2,e:"The OS must bring the page in from disk."},
+{t:"mc",q:"What is Intel's hardware extension that supports virtualization called?",o:["AVX","SSE","NEON","VT-x"],a:3,e:"Intel VT-x; AMD's equivalent is AMD-V."},
+{t:"mc",q:"A nonblocking cache allows:",o:["Hits to keep being served while a miss is outstanding","The cache to never miss","Writes to bypass the cache","Only one access per cycle"],a:0,e:"“Hit under miss”: the CPU keeps working during a miss."},
+{t:"mc",q:"Loop interchange is a compiler optimization that:",o:["Removes all branches from a loop","Improves spatial locality by accessing arrays in the order they are stored in memory","Predicts branch outcomes","Increases cache associativity"],a:1,e:"Swapping nested loops makes accesses sequential in memory."},
+{t:"mc",q:"Two instructions need the same hardware unit in the same cycle. This is a:",o:["Data hazard","Control hazard","Name dependence","Structural hazard"],a:3,e:"Structural hazard: a resource conflict."},
+{t:"mc",q:"A 5-stage pipeline has 4 ns per stage. What is the latency of a single instruction?",o:["20 ns","4 ns","5 ns","9 ns"],a:0,e:"Latency = 5 × 4 ns = 20 ns; throughput is one instruction every 4 ns."},
+{t:"mc",q:"A superscalar processor:",o:["Relies on the compiler to pack operations into one long instruction","Uses one instruction to process whole vectors","Issues multiple instructions per clock cycle","Executes only one instruction at a time"],a:2,e:"Superscalar = several instructions issued per cycle by hardware. The first option is VLIW."},
+{t:"mc",q:"A WAW (Write After Write) dependence is also called:",o:["True dependence","Antidependence","Control dependence","Output dependence"],a:3,e:"WAW = output dependence; WAR = antidependence; RAW = true dependence."},
+{t:"mc",q:"What does a tournament branch predictor do?",o:["Uses only the branch address","Combines a global and a local predictor and uses a selector to choose between them","Always predicts taken","Uses a single 1-bit counter"],a:1,e:"Tournament predictors pick the better of two predictors per branch."},
+{t:"mc",q:"What does the reorder buffer (ROB) make possible?",o:["Skipping the decode stage","Branch prediction without history","Out-of-order execution with in-order commit","Larger caches"],a:2,e:"Results wait in the ROB and commit in program order, which also allows speculation."},
+{t:"mc",q:"What does the VMIPS instruction ADDVV.D do?",o:["Adds two vector registers element by element","Adds a scalar to every element of a vector","Loads a vector from memory","Stores a vector with a stride"],a:0,e:"ADDVV.D = vector + vector. ADDVS.D = vector + scalar; LV/SV load and store."},
+{t:"mc",q:"What is a vector mask register used for?",o:["Storing the vector length","Holding the stride","Counting cache misses","Conditional execution, so only selected elements are processed"],a:3,e:"Masks handle IF statements inside vectorized loops (e.g. mask [1,0,1,1])."},
+{t:"mc",q:"What is strip mining?",o:["Removing unused code","Splitting a loop longer than the maximum vector length into chunks that fit it","Merging two loops into one","Prefetching data into the cache"],a:1,e:"Strip mining processes a long loop in MVL-sized pieces plus a remainder."},
+{t:"mc",q:"The 64-bit MMX registers were shared with which existing registers?",o:["XMM registers","Dedicated GPU memory","The x87 floating-point (FPU) registers","L1 cache lines"],a:2,e:"MMX (1996) reused the FPU registers. SSE (1999) added separate 128-bit XMM registers."},
+{t:"mc",q:"Which statement best compares GPUs and CPUs?",o:["GPUs are optimized for throughput, CPUs for low latency","GPUs are optimized for low latency, CPUs for throughput","GPUs cannot do arithmetic","CPUs have thousands of simple cores"],a:0,e:"GPU: many simple cores for throughput. CPU: few complex cores for single-thread latency."},
+{t:"mc",q:"What is the purpose of a mutex?",o:["To speed up memory access","To replace threads with processes","To broadcast writes to all caches","To allow only one thread at a time into a critical section"],a:3,e:"Mutual exclusion prevents race conditions on shared data."},
+{t:"mc",q:"In a write-invalidate snooping protocol, what happens when a processor writes to a shared block?",o:["All caches update their copy with the new value","The other cached copies are invalidated","Main memory is disabled","The writer's own copy is deleted"],a:1,e:"Write-invalidate removes other copies; write-update would broadcast the new value."},
+{t:"mc",q:"In a distributed-memory system, processors usually communicate by:",o:["Snooping a shared bus","Sharing one L1 cache","Sharing registers","Message passing, e.g. MPI"],a:3,e:"Distributed memory = message passing. SMP = shared memory."},
+{t:"mc",q:"In a MapReduce word count, what does the Map phase emit?",o:["(word, 1) key-value pairs","The final total for each word","A sorted list of files","One number per document"],a:0,e:"Map emits (word, 1); shuffle groups by key; Reduce sums the counts."},
+{t:"mc",q:"In a warehouse-scale computer, what is tail latency?",o:["The average response time","The latency of the slowest requests, e.g. the 99th percentile","The time to boot a server","The length of network cables"],a:1,e:"A few slow servers can delay a whole request that fans out to many machines."},
+{t:"mc",q:"Which kind of parallelism do warehouse-scale computers mainly exploit?",o:["Instruction-level parallelism","Data-level parallelism from vector units only","Request-level parallelism: many independent user requests","MISD parallelism"],a:2,e:"WSCs serve huge numbers of independent requests (RLP)."},
+{t:"mc",q:"How do hot and cold aisles work in a data center?",o:["Servers face random directions","Hot air is pumped back into the server intakes","Cold air is not needed in modern data centers","Servers draw air from the cold aisle and exhaust hot air into the hot aisle"],a:3,e:"Separating intake and exhaust air makes cooling more efficient."},
+{t:"mc",q:"What hardware did Microsoft Catapult use to accelerate Bing search?",o:["FPGAs","TPUs","Only GPUs","Quantum processors"],a:0,e:"Catapult placed an FPGA in each server (a 6×8 torus per half rack)."},
+{t:"mc",q:"In which domain-specific language is Google's Pixel Visual Core programmed?",o:["CUDA","COBOL","Halide","Verilog"],a:2,e:"Halide compiles to a virtual ISA (vISA) and then to the physical ISA (pISA)."},
+{t:"mc",q:"What does 2×2 max pooling do in a CNN?",o:["Doubles the image size","Keeps the maximum value of each 2×2 region, reducing the spatial size","Adds new filters","Applies the ReLU activation"],a:1,e:"Pooling downsamples the feature map by a factor of 2 in each dimension."},
+{t:"tf",q:"A fully associative cache has only one set.",a:true,e:"All blocks belong to one set; any block can go anywhere."},
+{t:"tf",q:"Increasing associativity tends to reduce conflict misses.",a:true,e:"More ways per set means fewer blocks evicting each other."},
+{t:"tf",q:"Register renaming can eliminate true (RAW) data dependences.",a:false,e:"Renaming removes only name dependences (WAR, WAW). RAW is real data flow."},
+{t:"tf",q:"In the MSI protocol, a block in the Modified state in one cache can at the same time be in the Shared state in another cache.",a:false,e:"Modified means this cache has the only valid copy; all others must be Invalid."},
+{t:"tf",q:"Threads belonging to the same process share the same virtual memory space.",a:true,e:"Threads share the address space; each has its own registers and stack."},
+{t:"tf",q:"Snooping protocols use a centralized directory to store sharing information.",a:false,e:"Snooping keeps sharing status in each cache and broadcasts; directories keep it in one place."},
+{t:"tf",q:"Vector processing is useful for matrix-oriented scientific computing.",a:true,e:"Matrix and array code applies the same operation to many elements."},
+{t:"tf",q:"In GFS, the master server stores the actual file data chunks.",a:false,e:"The master stores metadata; chunkservers store the data."},
+{t:"tf",q:"The TPU v1 performs neural network inference using 8-bit integer arithmetic.",a:true,e:"Reduced precision: 8-bit integers, 700 MHz, about 40 W."},
+{t:"tf",q:"A PUE of 2.0 means the IT equipment uses twice as much power as cooling and other overhead.",a:false,e:"PUE 2.0 means total power is twice the IT power, so overhead equals the IT power."},
+{t:"fill",q:"SIMD stands for Single Instruction, ____.",w:2,a:["multiple data","multiple data streams","multiple data stream"],show:"Multiple Data",e:"Single Instruction, Multiple Data."},
+{t:"fill",q:"A multiprocessor architecture in which memory is distributed among processors but presented as shared memory is called ____.",w:3,a:["distributed shared memory","dsm"],show:"Distributed Shared Memory (DSM)",e:"DSM: physically distributed, logically shared."},
+{t:"fill",q:"____ multithreading, which Intel calls Hyper-Threading, lets one core issue instructions from several threads in the same cycle.",w:1,a:["simultaneous","smt"],show:"Simultaneous",e:"Simultaneous multithreading (SMT)."},
+{t:"fill",q:"The operating system component that selects which thread runs next on the CPU is the ____.",w:1,a:["scheduler"],show:"scheduler",e:"The OS scheduler picks the next thread to run."},
+{t:"fill",q:"The independent portions of a program that can run in parallel are called ____.",w:1,a:["threads","thread"],show:"threads",e:"A process contains one or more threads."},
+{t:"fill",q:"In DSM, multicore nodes, each with its own memory and I/O, are connected by an ____.",w:2,a:["interconnection network","interconnect network"],show:"interconnection network",e:"The nodes communicate over an interconnection network."},
+{t:"fill",q:"The register that holds the number of elements a vector instruction should process is called the vector ____ register.",w:1,a:["length"],show:"length",e:"Vector length register (VLR)."},
+{t:"fill",q:"A building that houses an organization's servers, storage and networking equipment is called a ____.",w:2,a:["data center","datacenter","data centre"],show:"data center",e:"A warehouse-scale computer is a data center run as one machine."},
+{t:"fill",q:"GPU stands for Graphics ____ Unit.",w:1,a:["processing"],show:"Processing",e:"Graphics Processing Unit."},
+{t:"fill",q:"In the Google File System, the servers that store the actual file data are called ____.",w:1,a:["chunkservers","chunk servers","chunkserver"],show:"chunkservers",e:"Files are split into chunks, each stored on 3 chunkservers."}
+];
+const VARS=[{n:"Вариант 1",q:V1},{n:"Вариант 2",q:V2}];
+const KEYS=["ca-practice-final-v1","ca-practice-final-v2"],CUR="ca-practice-final-cur";
+let vi=0,Q=V1;
 const TYPES=["mc","tf","fill"];
 const SEC={mc:"Part A — Multiple choice",tf:"Part B — True / False",fill:"Part C — Fill in the blank"};
 const SHORT={mc:"Multiple choice",tf:"True / False",fill:"Fill in"};
@@ -213,7 +283,19 @@ function build(ids,mix,mode){
   order.forEach(i=>{if(Q[i].t==="mc")perm[i]=mix?shuffle([0,1,2,3]):[0,1,2,3]});
   return {order,perm,ans:{},cur:0,done:false,mix,mode};
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S,M}))}catch(e){}}
+const MEM={};
+function save(){MEM[vi]={S,M};try{localStorage.setItem(KEYS[vi],JSON.stringify({S,M}));localStorage.setItem(CUR,String(vi))}catch(e){}}
+function load(i,d){
+  vi=i;Q=VARS[i].q;M={attempt:1,best:null};
+  if(!d)d=MEM[i];
+  if(!d){try{d=JSON.parse(localStorage.getItem(KEYS[i])||"null")}catch(e){d=null}}
+  if(d&&d.S&&Array.isArray(d.S.order)&&d.S.order.every(x=>Q[x])){S=d.S;M=Object.assign(M,d.M||{})}
+  else S=build(Q.map((_,x)=>x),false,"all");
+}
+function setVariant(i){
+  if(i===vi)return;
+  save();load(i);save();render();window.scrollTo({top:0,behavior:"smooth"});
+}
 const score=()=>S.order.filter(i=>S.ans[i]&&S.ans[i].ok).length;
 const answered=()=>S.order.filter(i=>S.ans[i]).length;
 
@@ -229,7 +311,8 @@ function renderTop(){
   $("#sc").textContent=score();
   $("#scl").textContent="баллов из "+n;
   $("#an").textContent=answered()+" / "+n;
-  const bits=["Вариант 1","попытка "+M.attempt];
+  $("#vsel").innerHTML=VARS.map((v,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===vi}">${v.n}</button>`).join("");
+  const bits=[VARS[vi].n,"попытка "+M.attempt];
   if(S.mode==="mistakes")bits.push("только ошибки прошлой попытки");else if(S.mix)bits.push("вопросы перемешаны");
   $("#sub").textContent=bits.join(", ");
   const sc=$("#scale");
@@ -345,14 +428,16 @@ document.addEventListener("keydown",e=>{
   if(b){e.preventDefault();b.click()}
 });
 
+$("#vsel").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setVariant(+b.dataset.v)});
+
 function start(data){
-  let d=data&&data.S?data:null;
-  if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){d=null}}
-  if(d&&d.S&&Array.isArray(d.S.order)&&d.S.order.every(i=>Q[i])){S=d.S;M=Object.assign(M,d.M||{})}
-  else S=build(Q.map((_,i)=>i),false,"all");
+  if(data&&data.S&&VARS[data.vi])return load(data.vi,data),render();
+  let i=0;
+  try{i=+localStorage.getItem(CUR)||0}catch(e){}
+  load(VARS[i]?i:0);
   render();
 }
-window.claude?.hot?.snapshot?.(()=>({S,M}));
+window.claude?.hot?.snapshot?.(()=>({vi,S,M}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
